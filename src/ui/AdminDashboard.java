@@ -1,226 +1,148 @@
-
 package ui;
 
-import model.Administrator;
-import model.Asset;
-import service.AssetManager;
-
+import model.*;
+import model.AssetEnums.*;
+import service.CheckoutManager;
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
 
 public class AdminDashboard extends JFrame {
+    private final CheckoutManager system;
+    private final Ui.Table assets = Ui.assetTable();
+    private final Ui.Table loans = Ui.loanTable();
+    private final Ui.Table overdue = Ui.loanTable();
+    private final Ui.Table users = new Ui.Table("User ID", "Name", "Email", "Role", "Type");
 
-    private Administrator administrator;
-    private AssetManager assetManager;
-
-    private JTable assetTable;
-    private DefaultTableModel tableModel;
-
-    public AdminDashboard(Administrator administrator,
-                          AssetManager assetManager) {
-
-        this.administrator = administrator;
-        this.assetManager = assetManager;
-
-        setTitle("IT Asset Checkout System - Admin Dashboard");
-        setSize(900, 600);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
-
-        createDashboard();
-        refreshAssetTable();
-    }
-
-    private void createDashboard() {
-
-        JPanel mainPanel = new JPanel(new BorderLayout());
-
-        JLabel heading = new JLabel(
-                "Administrator Dashboard",
-                SwingConstants.CENTER
-        );
-        heading.setFont(new Font("Arial", Font.BOLD, 24));
-
-        mainPanel.add(heading, BorderLayout.NORTH);
-
+    public AdminDashboard(Administrator admin, CheckoutManager system) {
+        super("IT Asset Checkout System - Admin: " + admin.getFullName());
+        this.system = system;
         JTabbedPane tabs = new JTabbedPane();
-
-        tabs.addTab("Inventory", createInventoryPanel());
-        tabs.addTab("Returns", createReturnsPanel());
-        tabs.addTab("Overdue Reports", createOverduePanel());
-
-        mainPanel.add(tabs, BorderLayout.CENTER);
-
-        add(mainPanel);
+        tabs.addTab("Inventory", Ui.tab(assets,
+                Ui.button("Add Asset", e -> act(this::addAsset)),
+                Ui.button("Update Asset", e -> act(this::updateAsset)),
+                Ui.button("Remove Asset", e -> act(this::removeAsset))));
+        tabs.addTab("Loans & Returns", Ui.tab(loans,
+                Ui.button("Process Return", e -> act(() -> Ui.returnDialog(this, system, loans.selected())))));
+        tabs.addTab("Overdue Reports", Ui.tab(overdue));
+        tabs.addTab("Users", Ui.tab(users,
+                Ui.button("Add User", e -> act(this::addUser)),
+                Ui.button("Edit User", e -> act(this::editUser)),
+                Ui.button("Remove User", e -> act(() -> {
+                    User u = selectedUser();
+                    if (u == admin) throw new IllegalStateException("You can't remove yourself.");
+                    if (Ui.form(this, "Confirm", "Remove " + u.getFullName() + "?")) system.removeUser(u);
+                }))));
+        add(tabs);
+        add(Ui.button("Log out", e -> { dispose(); new LoginFrame(system).setVisible(true); }), "South");
+        setSize(1100, 600);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        refresh();
     }
 
-    // INVENTORY MANAGEMENT
+    private void act(Ui.Action a) { Ui.run(this, system, this::refresh, a); }
 
-    private JPanel createInventoryPanel() {
-
-        JPanel panel = new JPanel(new BorderLayout());
-
-        String[] columns = {
-                "Asset ID", "Name", "Category",
-                "Location", "Status"
-        };
-
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        assetTable = new JTable(tableModel);
-        JScrollPane scrollPane = new JScrollPane(assetTable);
-
-        panel.add(scrollPane, BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel();
-
-        JButton addButton = new JButton("Add Asset");
-        JButton updateButton = new JButton("Update Asset");
-        JButton removeButton = new JButton("Remove Asset");
-        JButton refreshButton = new JButton("Refresh");
-
-        buttons.add(addButton);
-        buttons.add(updateButton);
-        buttons.add(removeButton);
-        buttons.add(refreshButton);
-
-        panel.add(buttons, BorderLayout.SOUTH);
-
-        addButton.addActionListener(e -> addAsset());
-        updateButton.addActionListener(e -> updateAsset());
-        removeButton.addActionListener(e -> removeAsset());
-        refreshButton.addActionListener(e -> refreshAssetTable());
-
-        return panel;
-    }
-
-    private void refreshAssetTable() {
-
-        tableModel.setRowCount(0);
-
-        for (Asset asset : assetManager.getAllAssets()) {
-
-            tableModel.addRow(new Object[]{
-                    asset.getAssetID(),
-                    asset.getName(),
-                    asset.getCategory(),
-                    asset.getLocation(),
-                    asset.getAvailability()
-            });
+    private void refresh() {
+        Ui.fillAssets(assets, system.getAssets().getAllAssets());
+        loans.clear();
+        overdue.clear();
+        for (LoanRecord l : system.getLoans()) {
+            Ui.addLoan(loans, l);
+            if (l.isOverdue()) Ui.addLoan(overdue, l);
         }
+        users.clear();
+        for (User u : system.getUsers()) {
+            users.row(u.getUserId(), u.getFullName(), u.getEmail(), u.getRole(),
+                    u instanceof Borrower b ? b.getBorrowerType() : "");
+        }
+    }
+
+    private static String text(JTextField f) {
+        if (f.getText().isBlank()) throw new IllegalArgumentException("Please fill in every field.");
+        return f.getText().trim().replace(",", ";");
     }
 
     private void addAsset() {
-
-        JOptionPane.showMessageDialog(
-                this,
-                "The Add Asset form will be connected to the asset subclasses."
-        );
+        String[] types = {"Laptop", "Projector", "Network Device"};
+        String type = (String) JOptionPane.showInputDialog(this, "Asset type", "Add Asset",
+                JOptionPane.PLAIN_MESSAGE, null, types, types[0]);
+        if (type == null) return;
+        JTextField id = new JTextField(), name = new JTextField(), place = new JTextField(),
+                a = new JTextField(), b = new JTextField(), c = new JTextField(), d = new JTextField();
+        Object[] extra = switch (type) {
+            case "Laptop" -> new Object[]{"Processor", a, "RAM (GB)", b, "Storage (GB)", c, "Operating system", d};
+            case "Projector" -> new Object[]{"Lumens", a, "Resolution", b, "Cable type", c};
+            default -> new Object[]{"Device type (Router, Switch, Cable)", a, "Brand", b, "Ports (0 if none)", c};
+        };
+        java.util.List<Object> parts = new java.util.ArrayList<>(java.util.List.of("Asset ID", id, "Name", name, "Location", place));
+        parts.addAll(java.util.List.of(extra));
+        if (!Ui.form(this, "Add " + type, parts.toArray())) return;
+        system.getAssets().addAsset(switch (type) {
+            case "Laptop" -> new Laptop(text(id), text(name), text(place), text(a),
+                    Integer.parseInt(text(b)), Integer.parseInt(text(c)), text(d));
+            case "Projector" -> new Projector(text(id), text(name), text(place), Condition.NEW,
+                    Integer.parseInt(text(a)), text(b), text(c));
+            default -> new NetworkDevice(text(id), text(name), text(place), Condition.NEW,
+                    text(a), text(b), Integer.parseInt(text(c)));
+        });
     }
 
     private void updateAsset() {
-
-        JOptionPane.showMessageDialog(
-                this,
-                "Select an asset to update. The update form will be added next."
-        );
+        Asset x = system.getAssets().getAssetById(assets.selected());
+        JTextField name = new JTextField(x.getName()), place = new JTextField(x.getLocation());
+        JComboBox<Condition> condition = new JComboBox<>(Condition.values());
+        condition.setSelectedItem(x.getCondition());
+        boolean onLoan = x.getAvailability() == AssetStatus.ON_LOAN;
+        JComboBox<AssetStatus> status = new JComboBox<>(onLoan ? new AssetStatus[]{AssetStatus.ON_LOAN}
+                : new AssetStatus[]{AssetStatus.AVAILABLE, AssetStatus.UNDER_MAINTENANCE});
+        status.setSelectedItem(x.getAvailability());
+        if (!Ui.form(this, "Update " + x.getAssetID(), "Name", name, "Location", place,
+                "Condition", condition, "Status", status)) return;
+        system.getAssets().updateAsset(x.getAssetID(), text(name), text(place), (Condition) condition.getSelectedItem());
+        x.setAvailability((AssetStatus) status.getSelectedItem());
     }
 
     private void removeAsset() {
-
-        int selectedRow = assetTable.getSelectedRow();
-
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please select an asset first."
-            );
-            return;
+        String id = assets.selected();
+        // keep assets that appear in loan history, or the history would be lost on reload
+        if (system.getLoans().stream().anyMatch(l -> l.getAsset().getAssetID().equals(id))) {
+            throw new IllegalStateException("This asset has loan history. Set it to UNDER_MAINTENANCE to retire it.");
         }
-
-        String assetId = tableModel.getValueAt(selectedRow, 0).toString();
-
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to remove this asset?",
-                "Confirm Removal",
-                JOptionPane.YES_NO_OPTION
-        );
-
-        if (choice == JOptionPane.YES_OPTION) {
-
-            try {
-                boolean removed = assetManager.removeAsset(assetId);
-
-                if (removed) {
-                    JOptionPane.showMessageDialog(this, "Asset removed.");
-                    refreshAssetTable();
-                } else {
-                    JOptionPane.showMessageDialog(this, "Asset not found.");
-                }
-
-            } catch (IllegalStateException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage());
-            }
-        }
+        if (Ui.form(this, "Confirm", "Remove asset " + id + "?")) system.getAssets().removeAsset(id);
     }
 
-    // RETURN PROCESSING
-
-    private JPanel createReturnsPanel() {
-
-        JPanel panel = new JPanel(new BorderLayout());
-
-        JLabel message = new JLabel(
-                "Return Processing",
-                SwingConstants.CENTER
-        );
-
-        JButton processButton = new JButton("Process Return");
-
-        processButton.addActionListener(e ->
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Return processing will be connected to CheckoutManager."
-                )
-        );
-
-        panel.add(message, BorderLayout.CENTER);
-        panel.add(processButton, BorderLayout.SOUTH);
-
-        return panel;
+    private User selectedUser() {
+        String id = users.selected();
+        return system.getUsers().stream().filter(u -> u.getUserId().equals(id)).findFirst().orElseThrow();
     }
 
-    // OVERDUE REPORTS
+    private void addUser() {
+        JTextField id = new JTextField(), name = new JTextField(), email = new JTextField();
+        JPasswordField pass = new JPasswordField();
+        JComboBox<String> role = new JComboBox<>(new String[]{"Student", "Staff", "Administrator"});
+        if (!Ui.form(this, "Add User", "User ID", id, "Full name", name, "Email", email,
+                "Password", pass, "Role", role)) return;
+        String r = (String) role.getSelectedItem(), p = new String(pass.getPassword());
+        system.addUser(r.equals("Administrator")
+                ? new Administrator(text(id), text(name), text(email), p)
+                : new Borrower(text(id), text(name), text(email), p, r));
+    }
 
-    private JPanel createOverduePanel() {
-
-        JPanel panel = new JPanel(new BorderLayout());
-
-        JLabel message = new JLabel(
-                "Overdue Loan Reports",
-                SwingConstants.CENTER
-        );
-
-        JButton viewButton = new JButton("View Overdue Loans");
-
-        viewButton.addActionListener(e ->
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Overdue tracking will be connected to LoanRecord."
-                )
-        );
-
-        panel.add(message, BorderLayout.CENTER);
-        panel.add(viewButton, BorderLayout.SOUTH);
-
-        return panel;
+    private void editUser() {
+        User u = selectedUser();
+        JTextField name = new JTextField(u.getFullName()), email = new JTextField(u.getEmail());
+        JPasswordField pass = new JPasswordField();
+        JComboBox<String> type = new JComboBox<>(new String[]{"Student", "Staff"});
+        if (u instanceof Borrower b) type.setSelectedItem(b.getBorrowerType());
+        else type.setEnabled(false);
+        if (!Ui.form(this, "Edit " + u.getUserId(), "Full name", name, "Email", email,
+                "New password (blank = keep)", pass, "Borrower type", type)) return;
+        String mail = text(email);
+        if (system.getUsers().stream().anyMatch(o -> o != u && o.getEmail().equalsIgnoreCase(mail))) {
+            throw new IllegalArgumentException("That email is already registered.");
+        }
+        u.setFullName(text(name));
+        u.setEmail(mail);
+        if (pass.getPassword().length > 0) u.setPassword(new String(pass.getPassword()));
+        if (u instanceof Borrower b) b.setBorrowerType((String) type.getSelectedItem());
     }
 }
-
