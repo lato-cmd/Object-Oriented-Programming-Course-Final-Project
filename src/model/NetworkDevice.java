@@ -1,5 +1,8 @@
 package model;
 
+import model.AssetEnums.AssetStatus;
+import model.AssetEnums.Condition;
+
 /** A network device such as a router, switch or cable. */
 public class NetworkDevice extends Asset {
 
@@ -10,13 +13,13 @@ public class NetworkDevice extends Asset {
     // New network device: starts as Available. Category is always "Network Device".
     public NetworkDevice(String assetID, String name, String location, Condition condition,
                          String deviceType, String brand, int portCount) {
-        this(assetID, name, location, condition, AvailabilityStatus.Available,
+        this(assetID, name, location, condition, AssetStatus.AVAILABLE,
                 deviceType, brand, portCount);
     }
 
     // Network device loaded from file (availability already known)
     public NetworkDevice(String assetID, String name, String location, Condition condition,
-                         AvailabilityStatus availability, String deviceType, String brand, int portCount) {
+                         AssetStatus availability, String deviceType, String brand, int portCount) {
         super(assetID, name, "Network Device", location, condition, availability);
         setDeviceType(deviceType);
         setBrand(brand);
@@ -66,7 +69,7 @@ public class NetworkDevice extends Asset {
     }
 
     @Override
-    public String getAsserDetails() {
+    public String getAssetDetails() {
         return deviceType + ": " + getName()
                 + " | Brand: " + brand
                 + " | Ports: " + portCount
@@ -76,6 +79,6 @@ public class NetworkDevice extends Asset {
     // Base CSV + network device specs
     @Override
     public String toCSV() {
-        return super.toCSV() + "," + deviceType + "," + brand + "," + portCount;
+        return super.toCSV() + "," + User.clean(deviceType) + "," + User.clean(brand) + "," + portCount;
     }
 }

@@ -1,5 +1,8 @@
 package model;
 
+import model.AssetEnums.AssetStatus;
+import model.AssetEnums.Condition;
+
 /** A projector. Extends Asset and adds display specs. */
 public class Projector extends Asset {
 
@@ -10,13 +13,13 @@ public class Projector extends Asset {
     // New projector: starts as Available. Category is always "Projector".
     public Projector(String assetID, String name, String location, Condition condition,
                      int lumens, String resolution, String cableType) {
-        this(assetID, name, location, condition, AvailabilityStatus.Available,
+        this(assetID, name, location, condition, AssetStatus.AVAILABLE,
                 lumens, resolution, cableType);
     }
 
     // Projector loaded from file (availability already known)
     public Projector(String assetID, String name, String location, Condition condition,
-                     AvailabilityStatus availability, int lumens, String resolution, String cableType) {
+                     AssetStatus availability, int lumens, String resolution, String cableType) {
         super(assetID, name, "Projector", location, condition, availability);
         setLumens(lumens);
         setResolution(resolution);
@@ -63,7 +66,7 @@ public class Projector extends Asset {
     }
 
     @Override
-    public String getAsserDetails() {
+    public String getAssetDetails() {
         return "Projector: " + getName()
                 + " | Lumens: " + lumens
                 + " | Resolution: " + resolution
@@ -74,6 +77,6 @@ public class Projector extends Asset {
     // Base CSV + projector specs
     @Override
     public String toCSV() {
-        return super.toCSV() + "," + lumens + "," + resolution + "," + cableType;
+        return super.toCSV() + "," + lumens + "," + User.clean(resolution) + "," + User.clean(cableType);
     }
 }

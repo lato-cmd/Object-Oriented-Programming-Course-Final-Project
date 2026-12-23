@@ -65,8 +65,8 @@ public abstract class User {
     }
 
     public void setPassword(String password) {
-        if (password == null || password.length() < 4) {
-            throw new IllegalArgumentException("Password must be at least 4 characters.");
+        if (password == null || password.length() < 4 || password.contains(",")) {
+            throw new IllegalArgumentException("Password must be at least 4 characters, with no commas.");
         }
         this.password = password;
     }
@@ -103,7 +103,7 @@ public abstract class User {
 
     // Commas inside text would break the CSV, so replace them
     protected static String clean(String text) {
-        return text.replace(",", ";");
+        return text.replace(",", ";").replace("\n", " ");
     }
 
     @Override
