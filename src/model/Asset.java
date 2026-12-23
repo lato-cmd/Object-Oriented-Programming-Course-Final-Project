@@ -1,25 +1,23 @@
+package model;
+
+import model.AssetEnums.AssetStatus;
+import model.AssetEnums.Condition;
+
 public abstract class Asset {
     private final String AssetID;
     private String name;
     private final String Category;
     private String Location;
-    private enum Condition {
-        NEW, GOOD, FAIR, DAMAGED
-    }
-
-    private enum AvailabilityStatus {
-        Available, ON_LOAN, UNDER_MAINTENANCE
-    }
     private Condition condition;
-    private AvailabilityStatus availability;
+    private AssetStatus availability;
 
-    Asset(String AssetID, String name, String Category,String Location,Condition condition , AvailabilityStatus availability){
+    Asset(String AssetID, String name, String Category,String Location,Condition condition , AssetStatus availability){
         this.AssetID = AssetID;
         this.name = name;
         this.Category = Category;
         this.Location = Location;
         this.availability = availability;
-
+        this.condition = condition;
     }
     /*
     This  abstract method makes each child class to  give their own specific implementation.
@@ -31,10 +29,10 @@ public abstract class Asset {
     This  abstract method makes each child class to  give their own specific implementation.
     @return it returns a string data type
      */
-    public abstract String getAsserDetails();
+    public abstract String getAssetDetails();
 
     public boolean isAvailable() {
-        if (availability == AvailabilityStatus.Available && !(condition == Condition.DAMAGED)) {
+        if (availability == AssetStatus.AVAILABLE && !(condition == Condition.DAMAGED)) {
             return true;}
         else{
             return false;
@@ -42,15 +40,15 @@ public abstract class Asset {
     }
 
     public void markAsCheckedOut() {
-        if (availability == AvailabilityStatus.Available) {
-            availability = AvailabilityStatus.ON_LOAN;
+        if (availability == AssetStatus.AVAILABLE) {
+            availability = AssetStatus.ON_LOAN;
         } else {
             System.out.println("Asset is not available.");
         }
     }
     public void markAsReturned(Condition newCondition) {
-        if (availability == AvailabilityStatus.ON_LOAN) {
-            availability = AvailabilityStatus.Available;
+        if (availability == AssetStatus.ON_LOAN) {
+            availability = AssetStatus.AVAILABLE;
             condition = newCondition;
         } else {
             System.out.println("Asset was not checked out.");
@@ -71,8 +69,11 @@ public abstract class Asset {
     public Condition getCondition(){
         return condition;
     }
-    public AvailabilityStatus getAvailability(){
+    public AssetStatus getAvailability(){
         return availability;
+    }
+    public void setAvailability(AssetStatus availability){
+        this.availability = availability;
     }
     public void setName(String name){
         this.name = name;
@@ -85,9 +86,9 @@ public abstract class Asset {
     }
     public String toCSV() {
         return AssetID + "," +
-                name + "," +
+                User.clean(name) + "," +
                 Category + "," +
-                Location + "," +
+                User.clean(Location) + "," +
                 condition + "," +
                 availability;
     }
