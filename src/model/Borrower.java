@@ -81,6 +81,11 @@ public class Borrower extends User {
         activeLoans.add(loan);
     }
 
+    /** Used when loading saved loans, so no limit check. */
+    public void restoreLoan(LoanRecord loan) {
+        activeLoans.add(loan);
+    }
+
     /** Removes a loan when the item is returned. Returns true if it was found. */
     public boolean removeLoan(LoanRecord loan) {
         return activeLoans.remove(loan);

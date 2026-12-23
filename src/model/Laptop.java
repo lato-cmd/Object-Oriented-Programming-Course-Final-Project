@@ -1,3 +1,8 @@
+package model;
+
+import model.AssetEnums.AssetStatus;
+import model.AssetEnums.Condition;
+
 public class Laptop extends Asset {
     private String processor;
     private int ramGB;
@@ -6,7 +11,7 @@ public class Laptop extends Asset {
 
     // Constructor matching Asset's current parameters + Laptop-specific fields
     public Laptop(String assetID, String name, String location, Condition condition,
-                  AvailabilityStatus availability, String processor, int ramGB,
+                  AssetStatus availability, String processor, int ramGB,
                   int storageGB, String operatingSystem) {
         super(assetID, name, "Laptop", location, condition, availability);
         this.processor = processor;
@@ -18,7 +23,7 @@ public class Laptop extends Asset {
     // Overloaded convenience constructor for newly added laptops (defaults to NEW & Available)
     public Laptop(String assetID, String name, String location,
                   String processor, int ramGB, int storageGB, String operatingSystem) {
-        this(assetID, name, location, Condition.NEW, AvailabilityStatus.Available,
+        this(assetID, name, location, Condition.NEW, AssetStatus.AVAILABLE,
                 processor, ramGB, storageGB, operatingSystem);
     }
 
@@ -28,7 +33,7 @@ public class Laptop extends Asset {
     }
 
     @Override
-    public String getAsserDetails() { // Rename to getAssetDetails() if updated in Asset.java
+    public String getAssetDetails() {
         return "Laptop Details -> ID: " + getAssetID() +
                 " | Model: " + getName() +
                 " | Specs: " + processor + ", " + ramGB + "GB RAM, " + storageGB + "GB Storage (" + operatingSystem + ")" +
@@ -73,6 +78,6 @@ public class Laptop extends Asset {
 
     @Override
     public String toCSV() {
-        return super.toCSV() + "," + processor + "," + ramGB + "," + storageGB + "," + operatingSystem;
+        return super.toCSV() + "," + User.clean(processor) + "," + ramGB + "," + storageGB + "," + User.clean(operatingSystem);
     }
 }
