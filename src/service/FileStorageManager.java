@@ -47,9 +47,7 @@ public class FileStorageManager {
         Files.createDirectories(dataDir);
         try (BufferedWriter w = Files.newBufferedWriter(usersFile)) {
             for (User u : users) {
-                String type = (u instanceof Administrator) ? "Administrator" : "Borrower";
-                w.write(type + "," + clean(u.getUserId()) + "," + clean(u.getFullName()) + ","
-                        + clean(u.getEmail()) + "," + clean(u.getPassword()));
+                w.write(u.toCSV());
                 w.newLine();
             }
         }
@@ -72,7 +70,7 @@ public class FileStorageManager {
                 if (t[0].equals("Administrator")) {
                     users.add(new Administrator(t[1], t[2], t[3], t[4]));
                 } else {
-                    users.add(new Borrower(t[1], t[2], t[3], t[4]));
+                    users.add(new Borrower(t[1], t[2], t[3], t[4], extra(t, 5)));
                 }
             }
         }
@@ -123,13 +121,13 @@ public class FileStorageManager {
         switch (t[0]) {
             case "Laptop":
                 return new Laptop(id, name, location, condition, status,
-                        extra(t, 7), extra(t, 8), extra(t, 9));   // ram, os, serial
+                        t[7], Integer.parseInt(t[8]), Integer.parseInt(t[9]), t[10]);
             case "Projector":
                 return new Projector(id, name, location, condition, status,
-                        extra(t, 7), extra(t, 8), extra(t, 9));   // lumens, resolution, cable
+                        Integer.parseInt(t[7]), t[8], t[9]);
             case "NetworkDevice":
                 return new NetworkDevice(id, name, location, condition, status,
-                        extra(t, 7), extra(t, 8));                 // adjust to match the class
+                        t[7], t[8], Integer.parseInt(t[9]));
             default:
                 throw new IllegalArgumentException("Unknown asset type: " + t[0]);
         }
@@ -184,6 +182,7 @@ public class FileStorageManager {
                     loan.setReturnDate(LocalDate.parse(t[5]));
                 }
                 loan.setConditionNotes(t[6]);
+                if (loan.isActive()) borrower.restoreLoan(loan);
                 loans.add(loan);
             }
         }
