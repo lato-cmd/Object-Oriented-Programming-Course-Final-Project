@@ -9,12 +9,12 @@ public class BorrowerDashboard extends JFrame {
         super("IT Asset Checkout System - " + user.getFullName() + " (" + user.getBorrowerType() + ")");
         Ui.Table assets = Ui.assetTable(), loans = Ui.loanTable();
         Runnable refresh = () -> {
-            Ui.fillAssets(assets, system.getAssets().getAvailableAssets());
+            Ui.fillAssets(assets, system.getAssets().getAllAssets());
             loans.clear();
             for (LoanRecord l : system.getLoans()) if (l.getBorrower() == user) Ui.addLoan(loans, l);
         };
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Available Equipment", Ui.tab(assets, Ui.button("Check Out", e -> Ui.run(this, system, refresh, () -> {
+        tabs.addTab("Equipment", Ui.tab(assets, Ui.button("Check Out", e -> Ui.run(this, system, refresh, () -> {
             Asset a = system.getAssets().getAssetById(assets.selected());
             String days = JOptionPane.showInputDialog(this, "Loan days (1 to " + a.getMaxLoanDays() + ")");
             if (days != null) system.checkout(user, a.getAssetID(), Integer.parseInt(days.trim()));
