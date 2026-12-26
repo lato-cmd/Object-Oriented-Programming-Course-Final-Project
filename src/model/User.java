@@ -1,37 +1,91 @@
 package model;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.Objects;
+
 /**
- * Abstract parent class of every account in the system.
- * Shared data and checks live here. Each subclass gives its own role
- * and its own item limit.
+ * Abstract base class representing any account holder in the
+ * Shaggar Institute of Technology (SIT) IT Asset Checkout System.
+ *
+ * Concrete subclasses (Borrower, Administrator) extend this class
+ * to define role-specific borrowing limits, attributes, and serialization.
+ *
+ * Package: model
+ * Group: Electrical Group 3 (CS 2010)
  */
 public abstract class User {
 
-    // Encapsulation: all fields are private
-    private final String userId;   // never changes after creation
+    // Delimiter used when writing/reading records in data/users.csv
+    public static final String FIELD_DELIMITER = "|";
+
+    private final String userId;
     private String fullName;
     private String email;
-    private String password;
+    private String passwordHash;
 
-    public User(String userId, String fullName, String email, String password) {
-        if (userId == null || userId.trim().isEmpty()) {
-            throw new IllegalArgumentException("User ID cannot be empty.");
-        }
-        this.userId = userId.trim();
-        setFullName(fullName);
-        setEmail(email);
-        setPassword(password);
+    /**
+     * Protected constructor called by concrete subclasses via super(...).
+     * Expects an already-hashed password string (produced by util.PasswordUtil).
+     */
+    protected User(String userId, String fullName, String email, String passwordHash) {
+        this.userId = requireNonBlank(userId, "User ID").toUpperCase(Locale.US);
+        this.fullName = requireNonBlank(fullName, "Full name");
+        this.email = validateEmail(email);
+        this.passwordHash = requireNonBlank(passwordHash, "Password hash");
     }
 
-    // ---------- Abstract methods (every subclass MUST write these) ----------
+    // -------------------------------------------------------------------------
+    // Abstract methods (polymorphic contract implemented by every subclass)
+    // -------------------------------------------------------------------------
 
-    /** The role name, e.g. "Borrower" or "Administrator". */
-    public abstract String getRole();
-
-    /** How many items this kind of user may have on loan at the same time. */
+    /**
+     * Returns the maximum number of active loans permitted for this user.
+     * For example: 2 for Student Borrower, 5 for Staff Borrower, 0 for Administrator.
+     */
     public abstract int getMaxAllowedItems();
 
-    // ---------- Getters ----------
+    /**
+     * Returns a human-readable role label for dashboards and reports.
+     */
+    public abstract String getRoleDisplayName();
+
+    /**
+     * Serializes this user (including its type tag and subclass fields) into
+     * one pipe-delimited line for FileStorageManager.
+     *
+     * Format prefix: TYPE|userId|fullName|email|passwordHash|...
+     */
+    public abstract String toFileString();
+
+    // -------------------------------------------------------------------------
+    // Shared authentication & policy behavior
+    // -------------------------------------------------------------------------
+
+    /**
+     * Verifies a candidate hashed password against the stored hash using a
+     * constant-time byte comparison. Returns false for null or blank inputs.
+     */
+    public boolean verifyPasswordHash(String candidateHash) {
+        if (candidateHash == null || candidateHash.trim().isEmpty()) {
+            return false;
+        }
+        byte[] storedBytes = this.passwordHash.getBytes(StandardCharsets.UTF_8);
+        byte[] candidateBytes = candidateHash.trim().getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(storedBytes, candidateBytes);
+    }
+
+    /**
+     * Indicates whether this account is allowed to check out equipment.
+     */
+    public boolean canBorrow() {
+        return getMaxAllowedItems() > 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // Getters and validated setters
+    // -------------------------------------------------------------------------
 
     public String getUserId() {
         return userId;
@@ -41,73 +95,108 @@ public abstract class User {
         return fullName;
     }
 
+    public void setFullName(String fullName) {
+        this.fullName = requireNonBlank(fullName, "Full name");
+    }
+
     public String getEmail() {
         return email;
     }
 
-    // There is no getPassword() on purpose: other classes should use
-    // validateCredentials(). (toCSV() still saves it to the file.)
-
-    // ---------- Validated setters ----------
-
-    public void setFullName(String fullName) {
-        if (fullName == null || fullName.trim().isEmpty()) {
-            throw new IllegalArgumentException("Full name cannot be empty.");
-        }
-        this.fullName = fullName.trim();
-    }
-
     public void setEmail(String email) {
-        if (email == null || !email.contains("@") || email.trim().length() < 3) {
-            throw new IllegalArgumentException("Please enter a valid email.");
-        }
-        this.email = email.trim();
+        this.email = validateEmail(email);
     }
 
-    public void setPassword(String password) {
-        if (password == null || password.length() < 4 || password.contains(",")) {
-            throw new IllegalArgumentException("Password must be at least 4 characters, with no commas.");
-        }
-        this.password = password;
+    public String getPasswordHash() {
+        return passwordHash;
     }
-
-    // ---------- Login check ----------
 
     /**
-     * Returns true if the loginId (user ID or email) and the password match.
-     * LoginFrame can call this directly.
+     * Updates the stored password hash. Callers must pass a pre-hashed value
+     * generated by util.PasswordUtil (never raw plaintext).
      */
-    public boolean validateCredentials(String loginId, String enteredPassword) {
-        if (loginId == null || enteredPassword == null) {
+    public void setPasswordHash(String newPasswordHash) {
+        this.passwordHash = requireNonBlank(newPasswordHash, "Password hash");
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared helpers for subclasses
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns the common base columns in the exact order expected by FileStorageManager:
+     * userId|fullName|email|passwordHash
+     */
+    protected String toBaseFileString() {
+        return String.join(
+                FIELD_DELIMITER,
+                cleanField(userId),
+                cleanField(fullName),
+                cleanField(email),
+                cleanField(passwordHash)
+        );
+    }
+
+    /**
+     * Strips line breaks and delimiter characters so user text cannot corrupt saved rows.
+     */
+    protected static String cleanField(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace(FIELD_DELIMITER, "/")
+                .replace("\r", " ")
+                .replace("\n", " ")
+                .trim();
+    }
+
+    protected static String requireNonBlank(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+        }
+        return value.trim();
+    }
+
+    /**
+     * Performs lightweight structural email validation and normalizes to lowercase.
+     */
+    protected static String validateEmail(String email) {
+        String cleaned = requireNonBlank(email, "Email").toLowerCase(Locale.US);
+        int atIndex = cleaned.indexOf('@');
+        if (cleaned.contains(" ") || atIndex <= 0 || atIndex != cleaned.lastIndexOf('@')) {
+            throw new IllegalArgumentException("Invalid email address: " + email);
+        }
+        String domain = cleaned.substring(atIndex + 1);
+        int dotIndex = domain.indexOf('.');
+        if (dotIndex <= 0 || dotIndex == domain.length() - 1 || domain.endsWith(".")) {
+            throw new IllegalArgumentException("Invalid email domain: " + email);
+        }
+        return cleaned;
+    }
+
+    // -------------------------------------------------------------------------
+    // Identity & display
+    // -------------------------------------------------------------------------
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof User)) {
             return false;
         }
-        boolean idMatches = userId.equalsIgnoreCase(loginId.trim())
-                || email.equalsIgnoreCase(loginId.trim());
-        return idMatches && password.equals(enteredPassword);
+        User other = (User) obj;
+        return this.userId.equalsIgnoreCase(other.userId);
     }
 
-    // ---------- Saving to file ----------
-
-    /**
-     * One CSV line for FileStorageManager.
-     * Format: Role,userId,fullName,email,password
-     * Subclasses add their own extra values at the end.
-     */
-    public String toCSV() {
-        return getRole() + ","
-                + clean(userId) + ","
-                + clean(fullName) + ","
-                + clean(email) + ","
-                + clean(password);
-    }
-
-    // Commas inside text would break the CSV, so replace them
-    protected static String clean(String text) {
-        return text.replace(",", ";").replace("\n", " ");
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.userId.toUpperCase(Locale.US));
     }
 
     @Override
     public String toString() {
-        return userId + " - " + fullName + " (" + getRole() + ")";
+        return userId + " - " + fullName + " (" + getRoleDisplayName() + ")";
     }
 }
