@@ -1,0 +1,10 @@
+TYPE|assetId|name|category|location|CONDITION|STATUS|SPEC_1|SPEC_2|SPEC_3
+LAPTOP|LAP-001|HP ZBook 14u G5|Laptop|Electrical Engineering Lab|GOOD|AVAILABLE|16|Windows 11 Pro|SIT-ZBK-1001
+LAPTOP|LAP-002|Dell Latitude 5420|Laptop|CS Programming Lab|NEW|AVAILABLE|16|Ubuntu 24.04 LTS|SIT-LAT-1002
+LAPTOP|LAP-003|Lenovo ThinkPad T14|Laptop|Digital Logic Lab|GOOD|ON_LOAN|8|Windows 11 Pro|SIT-THK-1003
+TABLET|TAB-001|Samsung Galaxy Tab S9|Tablet|Electrical Engineering Lab|GOOD|AVAILABLE|11.0|128|true
+TABLET|TAB-002|iPad Air (M2)|Tablet|CS Programming Lab|NEW|ON_LOAN|10.9|256|true
+TABLET|TAB-003|Samsung Galaxy Tab A9|Tablet|Digital Logic Lab|DAMAGED|UNDER_MAINTENANCE|8.7|64|false
+NETWORK_DEVICE|NET-001|Cisco Catalyst 2960 Switch|Network Device|Networking Lab|GOOD|AVAILABLE|Managed Switch|24|1 Gbps Gigabit
+NETWORK_DEVICE|NET-002|TP-Link Archer AX55 Router|Network Device|Networking Lab|NEW|AVAILABLE|Wireless Router|5|Dual-Band Wi-Fi 6
+NETWORK_DEVICE|NET-003|Cat6 Patch Cable (5m)|Network Device|Electrical Engineering Lab|FAIR|AVAILABLE|Ethernet Cable|0|Cat6 / 10 Gbps

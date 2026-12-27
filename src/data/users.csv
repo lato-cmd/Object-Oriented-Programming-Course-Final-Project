@@ -1,0 +1,5 @@
+TYPE|userId|fullName|email|passwordHash|ROLE_OR_TITLE|DEPT_OR_LAB
+ADMINISTRATOR|SIT-AD-2026-00001|SIT Lab Administrator|admin@sit.edu.et|a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408|Lab Coordinator|Electrical Engineering Lab
+BORROWER|SIT-ST-2026-99001|Demo Student|demo.student@sit.edu.et|1539498fbe81480199a59b69016b755effe03927772bcd8f9e8ec3884e2e64ae|STUDENT|Electrical Engineering
+BORROWER|SIT-SF-2026-99001|Demo Lab Staff|demo.staff@sit.edu.et|59b2a257b53ecdd7b19fec7b5050ac33ddda40e5ac5c9fe21de5bc32d96abb3a|STAFF|Electrical Engineering
+BORROWER|SIT-ST-2029-00226|Lati Abebe Jao|lati.a.jao1@gmail.com|c0c4a69b17a7955ac230bfc8db4a123eaa956ccf3c0022e68b8d4e2f5b699d1f|STUDENT|Civil Engineering

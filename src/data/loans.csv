@@ -1,0 +1,4 @@
+loanId|borrowerId|assetId|checkoutDate|dueDate|returnDate|CHECKOUT_COND|RETURN_COND|pledgeAccepted|conditionNotes
+LOAN-0001|SIT-ST-2026-99001|LAP-003|2026-12-12|2026-12-19||GOOD||true|Checked out for microcontroller lab simulation
+LOAN-0002|SIT-SF-2026-99001|TAB-001|2026-12-10|2026-12-15|2026-12-14|GOOD|GOOD|true|Used for circuit diagram review ; Return: Returned with stylus intact
+LOAN-0003|SIT-ST-2029-00226|TAB-002|2026-12-23|2026-12-28||NEW||true|
